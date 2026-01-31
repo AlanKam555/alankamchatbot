@@ -2,6 +2,11 @@ import chainlit as cl
 from ctransformers import AutoModelForCausalLM
 
 
+llm = AutoModelForCausalLM.from_pretrained(
+    "zoltanctoth/orca_mini_3B-GGUF", model_file="orca-mini-3b.q4_0.gguf"
+)
+
+
 def get_prompt(instruction: str, history: list[str]) -> str:
     system = "You are an AI assistant that gives helpful answers. You answer the question in a short and concise way."
     prompt = f"### System:\n{system}\n\n### User:\n"
@@ -29,11 +34,6 @@ async def on_message(message: cl.Message):
 
 @cl.on_chat_start
 async def on_chat_start():
-    global llm
-    llm = AutoModelForCausalLM.from_pretrained(
-        "zoltanctoth/orca_mini_3B-GGUF", model_file="orca-mini-3b.q4_0.gguf"
-    )
-
     cl.user_session.set("message_history", [])
 
     await cl.Message("Model initialized. How can I help you?").send()
