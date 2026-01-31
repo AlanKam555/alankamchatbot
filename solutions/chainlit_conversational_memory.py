@@ -6,7 +6,7 @@ def get_prompt(instruction: str, history: list[str]) -> str:
     system = "You are an AI assistant that gives helpful answers. You answer the question in a short and concise way."
     prompt = f"### System:\n{system}\n\n### User:\n"
     if len(history) > 0:
-        prompt += f"This is the conversation history: {''.join(history)}. Now answer the question: "
+        prompt += f"This is the conversation history:\n{''.join(history)}Now answer the question: "
     prompt += f"{instruction}\n\n### Response:\n"
     print(f"Prompt created: {prompt}")
     return prompt
@@ -23,7 +23,8 @@ async def on_message(message: cl.Message):
     for word in llm(prompt, stream=True):
         await msg.stream_token(word)
         answer += word
-    message_history.append(answer)
+    message_history.append(f"User: {message.content}\n")
+    message_history.append(f"AI: {answer}\n")
     await msg.update()
 
 
