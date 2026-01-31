@@ -1,7 +1,31 @@
+import asyncio
 from typing import List
 
 import chainlit as cl
 from ctransformers import AutoModelForCausalLM
+
+
+async def make_async_generator(llm, prompt):
+    loop = asyncio.get_running_loop()
+    queue = asyncio.Queue()
+
+    def producer():
+        try:
+            for token in llm(prompt, stream=True):
+                loop.call_soon_threadsafe(queue.put_nowait, token)
+            loop.call_soon_threadsafe(queue.put_nowait, None)
+        except Exception as e:
+            loop.call_soon_threadsafe(queue.put_nowait, e)
+
+    loop.run_in_executor(None, producer)
+
+    while True:
+        token = await queue.get()
+        if token is None:
+            break
+        if isinstance(token, Exception):
+            raise token
+        yield token
 
 
 def get_prompt_orca(instruction: str, history: List[str] = None) -> str:
@@ -12,8 +36,8 @@ def get_prompt_orca(instruction: str, history: List[str] = None) -> str:
     prompt += f"{instruction}\n\n### Response:\n"
     print(f"Prompt created: {prompt}")
     return prompt
- 
- 
+
+
 def get_prompt_llama2(instruction: str, history: List[str] = None) -> str:
     system = "You are an AI assistant that gives helpful answers. You answer the question in a short and concise way."
     prompt = f"<s>[INST] <<SYS>>\n{system}\n<</SYS>>\n\n"
@@ -22,8 +46,8 @@ def get_prompt_llama2(instruction: str, history: List[str] = None) -> str:
     prompt += f"{instruction} [/INST]"
     print(f"Prompt created: {prompt}")
     return prompt
- 
- 
+
+
 def select_llm(llm_name: str):
     global llm, get_prompt
     if llm_name == "llama2":
@@ -60,7 +84,7 @@ async def on_message(message: cl.Message):
 
     prompt = get_prompt(message.content, message_history)
     answer = ""
-    for word in llm(prompt, stream=True):
+    async for word in make_async_generator(llm, prompt):
         await msg.stream_token(word)
         answer += word
     message_history.append(answer)
