@@ -23,11 +23,11 @@ async def on_message(message: cl.Message):
     await msg.update()
 
 
+llm = AutoModelForCausalLM.from_pretrained(
+    "zoltanctoth/orca_mini_3B-GGUF", model_file="orca-mini-3b.q4_0.gguf"
+)
+
+
 @cl.on_chat_start
 async def on_chat_start():
-    global llm
-
-    llm = AutoModelForCausalLM.from_pretrained(
-        "zoltanctoth/orca_mini_3B-GGUF", model_file="orca-mini-3b.q4_0.gguf"
-    )
     await cl.Message("Model initialized. How can I help you?").send()
