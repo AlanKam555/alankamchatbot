@@ -12,14 +12,28 @@ def get_prompt(instruction: str, history: list[str] | None = None) -> str:
     return prompt
 
 
+def safe_next(iterator):
+    try:
+        return next(iterator)
+    except StopIteration:
+        return None
+
+
+async_safe_next = cl.make_async(safe_next)
+
+
 @cl.on_message
 async def on_message(message: cl.Message):
     msg = cl.Message(content="")
     await msg.send()
 
     prompt = get_prompt(message.content)
-    for word in llm(prompt, stream=True):
-        await msg.stream_token(word)
+    generator = llm(prompt, stream=True)
+    while True:
+        token = await async_safe_next(generator)
+        if token is None:
+            break
+        await msg.stream_token(token)
     await msg.update()
 
 
