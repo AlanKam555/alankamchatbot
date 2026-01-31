@@ -23,7 +23,8 @@ async def on_message(message: cl.Message):
     for word in llm(prompt, stream=True):
         await msg.stream_token(word)
         answer += word
-    message_history.append(answer)
+    message_history.append(f"User: {message.content}\n")
+    message_history.append(f"Assistant: {answer}\n")
     await msg.update()
 
 
